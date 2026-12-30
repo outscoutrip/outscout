@@ -156,6 +156,9 @@ The project owner handles mobile app testing. Agents must leave Android emulator
    to that change.
 3. **Never `git push` to the remote unless the user explicitly asks.** After pushing,
    confirm success.
+   - Remote policy: never push to `origin/main`. Push to a named branch on `prod` only
+     when the user explicitly authorizes it. Do not update `prod/main` unless the user
+     explicitly asks; never rewrite history or force-push.
 4. Never alter git config, rewrite history, or force-push.
 5. Review `git diff` before committing; don't stage unrelated or generated files
    (e.g. `node_modules`, `.env`, build output — these are gitignored anyway).
