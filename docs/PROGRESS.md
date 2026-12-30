@@ -757,3 +757,17 @@
 - Completed Discovery Banner Studio operations with image previews, explicit published/draft state, ordered carousel rows, create/edit/delete actions and empty/loading/error states. Banner deletion uses the existing guarded API and audit path.
 - Updated ADM-01 in the master plan. The current admin screens cover overview, account/board/staff directory, reports, public comments, audit history, Places catalog, taxonomy and banners. Live binary import/R2 delivery and hosted admin acceptance remain dependent on deployment/storage setup.
 - Checks: backend lint and build pass; backend unit tests pass (31 suites, 170 tests) and HTTP/e2e tests pass (7 suites, 44 tests). Web TypeScript and production build pass; web lint has 0 errors and 14 existing warnings outside the changed admin files. Production-branch merge is complete locally; the changes still need to be committed and pushed before dispatching the signed release APK workflow.
+
+## 2026-12-30 - Canvas entry, unread chat hierarchy and Android link association
+
+- Replaced the embedded small canvas in the board editor's Board tab with a compact visual-canvas callout. Tapping it opens the existing canvas in full-screen mode; canvas gestures, editing and the existing full-screen controls stay in the canvas implementation.
+- Chat conversation names are bold only when the conversation has unread messages, and chat avatars are slightly smaller.
+- Board cards now use the existing experience-type artwork as the image and loading placeholder when no custom cover is set. Experience type now travels with public discovery and profile board summaries so cards can pick Trip, Hangout, Date, Hiking, Night Out or Custom artwork.
+- Added the three supplied SHA-256 signing fingerprints plus the current GitHub Actions upload certificate SHA-256 to `web/public/.well-known/assetlinks.json` for `com.outscout.app`. Added the corresponding SHA-1 fingerprints and role/verification notes to `docs/ANDROID_APP_LINKS.md`; they are public certificate metadata and are not app `.env` values. Android verified intent filters and route handling are still separate deep-link work.
+- Checks: backend lint/build pass; backend unit tests pass (31 suites, 170 tests) and HTTP/e2e tests pass (7 suites, 44 tests). Mobile TypeScript and targeted ESLint pass; device-free API tests pass (7) and canvas worklet tests pass (2). The web production build passes and the asset-links JSON parses. No Android build or device runtime test was run; live-host asset-links verification and owner device acceptance remain pending.
+
+## 2026-12-30 - Dedicated admin sign-in
+
+- Added `/admin/login` with a responsive split layout: staff sign-in on the left and the existing Outscout trip photograph on the right. The mobile layout stacks the photo above the form.
+- Reused the shared email/password authentication flow while keeping the admin form focused on staff access. The Admin workspace sign-in action now opens this route; admin API access remains enforced by the backend guard.
+- Checks: targeted web ESLint, web TypeScript and the production web build pass. The build still reports the existing `metadataBase` warning for social image URL resolution.

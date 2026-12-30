@@ -816,7 +816,7 @@ export function AdminConsole() {
     <main className="mx-auto w-full max-w-lg space-y-4 px-5 py-16">
       <h1 className="text-2xl font-bold">Outscout Admin</h1>
       <Button asChild variant="outline">
-        <Link href="/login?next=%2Fadmin">Sign in to continue</Link>
+        <Link href="/admin/login">Sign in to continue</Link>
       </Button>
     </main>
   );
