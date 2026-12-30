@@ -213,11 +213,11 @@ function ConversationRow({
         uri={isDirect ? other?.avatarUrl : board?.coverImageUrl}
         group={!isDirect}
         board={conversation.type === 'BOARD'}
-        size={52}
+        size={46}
       />
       <View style={styles.rowContent}>
         <View style={styles.rowTop}>
-          <ThemedText numberOfLines={1} style={styles.name}>{title}</ThemedText>
+          <ThemedText numberOfLines={1} style={[styles.name, { fontWeight: unread > 0 ? '700' : '500' }]}>{title}</ThemedText>
           {experienceType && conversation.type === 'BOARD' ? (
             <ThemedText type="small" style={[styles.kind, { color: theme.textSecondary }]}>
               {EXPERIENCE_THEMES[experienceType].label}
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   rowContent: { flex: 1, minWidth: 0, gap: 3 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  name: { flexShrink: 1, minWidth: 0, fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  name: { flexShrink: 1, minWidth: 0, fontSize: 16, lineHeight: 21 },
   kind: { fontSize: 10, lineHeight: 15 },
   time: { marginLeft: 'auto', fontSize: 11, lineHeight: 15, fontWeight: '500' },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 20 },
