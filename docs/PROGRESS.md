@@ -749,3 +749,11 @@
 - Added `mobile/src/lib/plan-report.ts` to merge board details, saved itinerary entries, budget totals and day route data into one report. Straight-line estimates are marked with `~` when a road route is not available.
 - Added a `Download PDF` action using `exportPlanReportPdf`. The PDF has the Outscout watermark, premium cover, summary, budget breakdown, day-by-day stops and a footer. The existing presentation PDF export now uses the same watermarked style.
 - Checks: mobile `tsc --noEmit` passes, targeted ESLint on changed files reports 0 errors, and `pnpm test:pdf` passes 5 tests. No emulator or device was used - the report UI and PDF share sheet are owner-run and unverified on a device.
+
+## 2026-12-30 - Admin workspace completion pass
+
+- Completed the existing admin overview with an open-report count and a visible queue badge. Account, board and report metric actions open the corresponding management view, including the account directory directly.
+- Kept the existing SVG activity chart and made each daily point keyboard-operable with focus, Enter/Space, and left/right navigation. Added skeleton loading to the admin access gate, directory, report queue and activity chart.
+- Completed Discovery Banner Studio operations with image previews, explicit published/draft state, ordered carousel rows, create/edit/delete actions and empty/loading/error states. Banner deletion uses the existing guarded API and audit path.
+- Updated ADM-01 in the master plan. The current admin screens cover overview, account/board/staff directory, reports, public comments, audit history, Places catalog, taxonomy and banners. Live binary import/R2 delivery and hosted admin acceptance remain dependent on deployment/storage setup.
+- Checks: backend lint and build pass; backend unit tests pass (31 suites, 170 tests) and HTTP/e2e tests pass (7 suites, 44 tests). Web TypeScript and production build pass; web lint has 0 errors and 14 existing warnings outside the changed admin files. Production-branch merge is complete locally; the changes still need to be committed and pushed before dispatching the signed release APK workflow.

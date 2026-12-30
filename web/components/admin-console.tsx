@@ -11,8 +11,27 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Flag, RefreshCw, ShieldCheck, Tags, Users, Map, Globe } from "lucide-react";
-import { ArrowUpRight, Compass, LayoutGrid, MessageSquare, Search, MapPin } from "@/components/ui/brand-icons";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Flag,
+  RefreshCw,
+  ShieldCheck,
+  Tags,
+  Users,
+  Map,
+  Globe,
+  Activity,
+  ChevronRight,
+} from "lucide-react";
+import {
+  ArrowUpRight,
+  Compass,
+  LayoutGrid,
+  MessageSquare,
+  Search,
+  MapPin,
+} from "@/components/ui/brand-icons";
 import { AdminActivity } from "@/components/admin-activity";
 import { AdminAudit } from "@/components/admin-audit";
 import type { AccountControlsRecord } from "@/components/admin-account-controls";
@@ -36,6 +55,7 @@ import { ApiError, authFetch } from "@/lib/api";
 import { useMe } from "@/lib/queries";
 import { initials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ONBOARDING_INTEREST_LABELS,
   ONBOARDING_PLAN_LABELS,
@@ -48,6 +68,7 @@ type Overview = {
   trips: number;
   publicTrips: number;
   stops: number;
+  openReports: number;
 };
 type Catalog = "boards" | "accounts" | "staff";
 type AccountRow = AccountControlsRecord & {
@@ -72,10 +93,11 @@ type CatalogResult =
   | { catalog: "boards"; rows: BoardRow[]; hasNext: boolean };
 
 const metrics = [
-  ["trips", "Trip boards", Map],
-  ["accounts", "Accounts", Users],
-  ["publicTrips", "Public boards", Globe],
-  ["stops", "Board items", MapPin],
+  ["trips", "Trip boards", Map, "directory"],
+  ["accounts", "Accounts", Users, "accounts"],
+  ["publicTrips", "Public boards", Globe, "directory"],
+  ["stops", "Board items", MapPin, null],
+  ["openReports", "Open reports", Flag, "reports"],
 ] as const;
 
 function formatDate(date: string) {
@@ -87,11 +109,13 @@ function formatDate(date: string) {
 function Directory({
   recent = false,
   onViewDirectory,
+  initialCatalog = "boards",
 }: {
   recent?: boolean;
   onViewDirectory?: () => void;
+  initialCatalog?: Catalog;
 }) {
-  const [catalog, setCatalog] = useState<Catalog>("boards");
+  const [catalog, setCatalog] = useState<Catalog>(initialCatalog);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -183,9 +207,9 @@ function Directory({
           </form>
         )}
         {result.isPending ? (
-          <p role="status" className="p-6 text-sm text-muted-foreground">
-            Loading directory…
-          </p>
+          <div role="status" aria-label="Loading directory" className="space-y-3 p-4">
+            {[0, 1, 2, 3, 4].map((row) => <div key={row} className="flex items-center gap-3 rounded-xl border border-border p-3"><Skeleton className="size-10 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-3 w-1/2" /></div><Skeleton className="h-8 w-16 rounded-full" /></div>)}
+          </div>
         ) : result.isError ? (
           <div className="flex flex-wrap items-center gap-4 p-6">
             <p role="alert" className="text-sm">
@@ -270,20 +294,30 @@ function Directory({
                           {row.id}
                         </p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                          Onboarding plan: {row.onboardingPlan
-                            ? ONBOARDING_PLAN_LABELS[row.onboardingPlan as OnboardingPlan] ?? row.onboardingPlan
+                          Onboarding plan:{" "}
+                          {row.onboardingPlan
+                            ? (ONBOARDING_PLAN_LABELS[
+                                row.onboardingPlan as OnboardingPlan
+                              ] ?? row.onboardingPlan)
                             : "Not selected"}
                         </p>
                         <p className="mt-1 whitespace-normal text-xs text-muted-foreground">
-                          Interests: {row.onboardingInterests.length
+                          Interests:{" "}
+                          {row.onboardingInterests.length
                             ? row.onboardingInterests
-                                .map((interest) => ONBOARDING_INTEREST_LABELS[interest as OnboardingInterest] ?? interest)
+                                .map(
+                                  (interest) =>
+                                    ONBOARDING_INTEREST_LABELS[
+                                      interest as OnboardingInterest
+                                    ] ?? interest,
+                                )
                                 .join(", ")
                             : "Not selected"}
                         </p>
                         {row.onboardingCompletedAt ? (
                           <p className="mt-1 text-xs text-muted-foreground">
-                            Onboarding completed {formatDate(row.onboardingCompletedAt)}
+                            Onboarding completed{" "}
+                            {formatDate(row.onboardingCompletedAt)}
                           </p>
                         ) : null}
                         {(row.bootstrapAdmin ||
@@ -389,9 +423,13 @@ type View = (typeof sections)[number]["id"];
 function AdminOverview({
   totals,
   onDirectory,
+  onAccounts,
+  onReports,
 }: {
   totals: Overview;
   onDirectory: () => void;
+  onAccounts: () => void;
+  onReports: () => void;
 }) {
   const publicShare = totals.trips
     ? (totals.publicTrips / totals.trips) * 100
@@ -399,24 +437,20 @@ function AdminOverview({
   const reduced = useReducedMotion();
   return (
     <div className="grid min-w-0 content-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(250px,1fr)]">
-      <div className="grid grid-cols-2 gap-3 min-[620px]:grid-cols-4 lg:col-span-2">
-        {metrics.map(([key, label, Icon], index) => (
+      <div className="grid grid-cols-2 gap-3 min-[620px]:grid-cols-3 xl:grid-cols-5 lg:col-span-2">
+        {metrics.map(([key, label, Icon, action], index) => (
           <motion.div
             key={key}
             initial={reduced ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: reduced ? 0 : index * 0.035 }}
-            className={
-              index === 0
-                ? "rounded-2xl bg-[#84341f] p-4 text-white sm:p-5"
-                : "rounded-2xl border border-border bg-card p-4 sm:p-5"
-            }
+            className={`rounded-2xl border p-4 transition-colors sm:p-5 ${index === 0 ? "border-[#273e34] bg-[#273e34] text-white" : key === "openReports" && totals.openReports > 0 ? "border-[#ed5e39]/30 bg-[#fff7f3]" : "border-border bg-card"} ${action ? "hover:border-primary/40" : ""}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={
                   index === 0
-                    ? "text-sm text-[#ffe5dc]"
+                    ? "text-sm text-white/75"
                     : "text-sm text-muted-foreground"
                 }
               >
@@ -425,16 +459,45 @@ function AdminOverview({
               <span
                 className={
                   index === 0
-                    ? "rounded-lg bg-white/15 p-2"
+                    ? "rounded-lg bg-white/10 p-2"
                     : "rounded-lg bg-secondary p-2"
                 }
               >
                 <Icon className="size-4" aria-hidden />
               </span>
             </div>
-            <p className="mt-3 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
-              {totals[key].toLocaleString()}
-            </p>
+            <div className="mt-3 flex items-end justify-between gap-2">
+              <p className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                {totals[key].toLocaleString()}
+              </p>
+              {action ? (
+                <button
+                  type="button"
+                  className={`inline-flex size-8 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${index === 0 ? "text-white/75 hover:bg-white/15 hover:text-white" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+                  aria-label={
+                    key === "accounts"
+                      ? "Open account directory"
+                      : key === "openReports"
+                        ? "Review open reports"
+                        : "Open board directory"
+                  }
+                  onClick={
+                    key === "accounts"
+                      ? onAccounts
+                      : key === "openReports"
+                        ? onReports
+                        : onDirectory
+                  }
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              ) : null}
+            </div>
+            {key === "openReports" ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Awaiting staff review
+              </p>
+            ) : null}
           </motion.div>
         ))}
       </div>
@@ -511,6 +574,7 @@ function AdminOverview({
 
 function Operations() {
   const [view, setView] = useState<View>("overview");
+  const [directoryCatalog, setDirectoryCatalog] = useState<Catalog>("boards");
   const reduced = useReducedMotion();
   const client = useQueryClient();
   const { data: me } = useMe();
@@ -527,7 +591,15 @@ function Operations() {
       <main className="mx-auto w-full max-w-lg space-y-4 px-5 py-16">
         <h1 className="text-2xl font-bold">Outscout Admin</h1>
         {overview.isFetching ? (
-          <p role="status">Checking admin access…</p>
+          <div
+            role="status"
+            aria-label="Loading admin workspace"
+            className="space-y-4"
+          >
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-48 w-full rounded-2xl" />
+          </div>
         ) : overview.error instanceof ApiError &&
           overview.error.status === 403 ? (
           <p role="alert">
@@ -551,9 +623,9 @@ function Operations() {
       reducedMotion="user"
       transition={{ duration: 0.22, ease: "easeOut" }}
     >
-      <div className="min-h-dvh bg-[#f4f1eb] text-foreground sm:p-4 lg:p-5">
+      <div className="min-h-dvh bg-[#f3f4f1] text-foreground sm:p-4 lg:p-5">
         <div className="mx-auto grid min-h-[calc(100dvh-2.5rem)] max-w-[96rem] grid-cols-[minmax(0,1fr)] overflow-hidden border-border bg-background sm:rounded-[1.6rem] sm:border lg:grid-cols-[13rem_minmax(0,1fr)]">
-          <aside className="border-b border-border bg-[#eee9df] px-4 py-4 lg:flex lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
+          <aside className="border-b border-border bg-[#f8f9f6] px-4 py-4 lg:flex lg:flex-col lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
             <div className="mb-4 flex items-center gap-3 lg:mb-10">
               <Image
                 src="/brand/logos/symbol-dark.svg"
@@ -598,16 +670,39 @@ function Operations() {
                     >
                       <Icon aria-hidden />
                       {label}
+                      {id === "reports" && totals.openReports > 0 ? (
+                        <span
+                          className={`relative ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${view === id ? "bg-white/15 text-white" : "bg-[#ed5e39]/10 text-[#a8391f]"}`}
+                        >
+                          {totals.openReports > 99 ? "99+" : totals.openReports}
+                        </span>
+                      ) : null}
                     </span>
                   </Button>
                 ))}
-                <Button asChild variant="ghost" size="sm" className="justify-start lg:h-11">
-                  <Link href="/admin/places-catalog/places"><Compass aria-hidden /> Places catalog</Link>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="justify-start lg:h-11"
+                >
+                  <Link href="/admin/places-catalog/places">
+                    <Compass aria-hidden /> Places catalog
+                  </Link>
                 </Button>
-                <Button asChild variant="ghost" size="sm" className="justify-start lg:h-11">
-                  <Link href="/admin/board-taxonomy"><Tags aria-hidden /> Trip taxonomy</Link>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="justify-start lg:h-11"
+                >
+                  <Link href="/admin/board-taxonomy">
+                    <Tags aria-hidden /> Trip taxonomy
+                  </Link>
                 </Button>
-                <Button variant="ghost" size="sm" asChild><Link href="/admin/discovery-banners">Discovery banners</Link></Button>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href="/admin/discovery-banners">Discovery banners</Link>
+                </Button>
               </nav>
             </LayoutGroup>
             <Button
@@ -617,8 +712,7 @@ function Operations() {
               className="mt-3 justify-start lg:mt-auto"
             >
               <Link href="/">
-                <Compass /> Open Outscout{" "}
-                <ArrowUpRight className="size-3" />
+                <Compass /> Open Outscout <ArrowUpRight className="size-3" />
               </Link>
             </Button>
           </aside>
@@ -671,12 +765,32 @@ function Operations() {
                     {active.title}
                   </h1>
                   {view === "overview" ? (
+                    <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+                      <p className="max-w-2xl text-sm text-muted-foreground">
+                        A clear view of Outscout activity, member growth, and
+                        the work that needs staff attention.
+                      </p>
+                      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                        <Activity className="size-3.5 text-primary" /> Platform
+                        totals · refresh to update
+                      </span>
+                    </div>
+                  ) : null}
+                  {view === "overview" ? (
                     <AdminOverview
                       totals={totals}
                       onDirectory={() => setView("directory")}
+                      onAccounts={() => {
+                        setDirectoryCatalog("accounts");
+                        setView("directory");
+                      }}
+                      onReports={() => setView("reports")}
                     />
                   ) : view === "directory" ? (
-                    <Directory />
+                    <Directory
+                      key={directoryCatalog}
+                      initialCatalog={directoryCatalog}
+                    />
                   ) : view === "reports" ? (
                     <AdminReports />
                   ) : view === "comments" ? (

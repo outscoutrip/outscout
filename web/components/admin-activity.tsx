@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { authFetch } from "@/lib/api";
 
 const series = {
@@ -119,10 +120,18 @@ export function AdminActivity() {
               Retry
             </Button>
           </div>
-        ) : !active || query.isFetching ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Loading activity…
-          </p>
+        ) : !active ? (
+          <div
+            role="status"
+            aria-label="Loading activity chart"
+            className="space-y-4 py-2"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <Skeleton className="h-8 w-36" />
+              <Skeleton className="h-6 w-28" />
+            </div>
+            <Skeleton className="h-44 w-full rounded-xl" />
+          </div>
         ) : (
           <figure className="space-y-3">
             <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
@@ -135,15 +144,26 @@ export function AdminActivity() {
                 </span>
               </span>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon-sm" aria-label="Previous day"
-                  disabled={activeIndex === 0} onClick={() => setSelected(points[activeIndex - 1].day)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Previous day"
+                  disabled={activeIndex === 0}
+                  onClick={() => setSelected(points[activeIndex - 1].day)}
+                >
                   <ChevronLeft />
                 </Button>
                 <output className="text-xs text-muted-foreground tabular-nums">
-                  {dateLabel(active.day)} UTC · {active[metric].toLocaleString()}
+                  {dateLabel(active.day)} UTC ·{" "}
+                  {active[metric].toLocaleString()}
                 </output>
-                <Button variant="ghost" size="icon-sm" aria-label="Next day"
-                  disabled={activeIndex === points.length - 1} onClick={() => setSelected(points[activeIndex + 1].day)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Next day"
+                  disabled={activeIndex === points.length - 1}
+                  onClick={() => setSelected(points[activeIndex + 1].day)}
+                >
                   <ChevronRight />
                 </Button>
               </div>
@@ -151,7 +171,7 @@ export function AdminActivity() {
             <svg
               viewBox={`0 0 ${width} ${height}`}
               className="w-full"
-              role="img"
+              role="group"
               aria-label={`Daily ${series[metric].label.toLowerCase()} over ${days} days`}
             >
               {[0, 1, 2, 3, 4].map((tick) => {
@@ -182,8 +202,36 @@ export function AdminActivity() {
                 return (
                   <g
                     key={point.day}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${dateLabel(point.day)} UTC: ${point[metric]} ${series[metric].label.toLowerCase()}`}
+                    aria-pressed={point.day === active.day}
                     onPointerEnter={() => setSelected(point.day)}
                     onClick={() => setSelected(point.day)}
+                    onFocus={() => setSelected(point.day)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setSelected(point.day);
+                      }
+                      if (
+                        event.key === "ArrowLeft" ||
+                        event.key === "ArrowRight"
+                      ) {
+                        event.preventDefault();
+                        const current = points.findIndex(
+                          (entry) => entry.day === active.day,
+                        );
+                        const next = Math.min(
+                          points.length - 1,
+                          Math.max(
+                            0,
+                            current + (event.key === "ArrowLeft" ? -1 : 1),
+                          ),
+                        );
+                        setSelected(points[next].day);
+                      }
+                    }}
                   >
                     <title>
                       {dateLabel(point.day)} UTC · {point[metric]}
@@ -194,6 +242,8 @@ export function AdminActivity() {
                       width={interval}
                       height={plotHeight}
                       fill="transparent"
+                      stroke={point.day === active.day ? color : "transparent"}
+                      strokeWidth="1"
                     />
                     {barHeight > 0 && (
                       <motion.rect

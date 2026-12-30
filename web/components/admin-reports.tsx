@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, authFetch } from "@/lib/api";
 
 const statusLabels = { OPEN: "Open", RESOLVED: "Resolved", DISMISSED: "Dismissed" } as const;
@@ -49,6 +50,7 @@ function ReviewReport({ report }: { report: Report }) {
     onSuccess: async () => {
       setOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["admin", "reports"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
     },
   });
 
@@ -114,7 +116,9 @@ export function AdminReports() {
       </div>
       <Card className="gap-0 overflow-hidden py-0">
         {queue.isFetching ? (
-          <p role="status" className="p-6 text-sm text-muted-foreground">Loading reports…</p>
+          <div role="status" aria-label="Loading reports" className="space-y-3 p-4">
+            {[0, 1, 2].map((row) => <div key={row} className="space-y-3 rounded-xl border border-border p-4"><Skeleton className="h-5 w-32" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-28" /></div>)}
+          </div>
         ) : queue.isError ? (
           <div className="flex flex-wrap items-center gap-4 p-6">
             <p role="alert" className="text-sm">The report queue could not load.</p>

@@ -21,7 +21,7 @@ import { MESSAGES } from '../common/messages';
 import { AdminGuard } from './admin.guard';
 
 const PAGE_SIZE = 20;
-const { users, boards, boardItems } = schema;
+const { users, boards, boardItems, boardReports } = schema;
 
 @Injectable()
 export class AdminService {
@@ -34,13 +34,15 @@ export class AdminService {
   ) {}
 
   async overview() {
-    const [accounts, trips, publicTrips, stops] = await Promise.all([
-      this.db.$count(users),
-      this.db.$count(boards),
-      this.db.$count(boards, eq(boards.visibility, 'PUBLIC')),
-      this.db.$count(boardItems),
-    ]);
-    return { accounts, trips, publicTrips, stops };
+    const [accounts, trips, publicTrips, stops, openReports] =
+      await Promise.all([
+        this.db.$count(users),
+        this.db.$count(boards),
+        this.db.$count(boards, eq(boards.visibility, 'PUBLIC')),
+        this.db.$count(boardItems),
+        this.db.$count(boardReports, eq(boardReports.status, 'OPEN')),
+      ]);
+    return { accounts, trips, publicTrips, stops, openReports };
   }
 
   async publicComments(page: number) {
