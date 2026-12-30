@@ -2,6 +2,7 @@ import { LoadingSection } from '@/components/ui/loading-section';
 import { ThemedInput } from '@/components/ui/themed-input';
 import { Ionicons } from '@/components/ui/brand-icons';
 import { randomUUID } from 'expo-crypto';
+import { Image } from 'expo-image';
 import {
   useInfiniteQuery,
   useQuery,
@@ -26,7 +27,9 @@ import {
 } from 'react-native-safe-area-context';
 import type { Socket } from 'socket.io-client';
 import {
+  BRAND_COLORS,
   getMentionQuery,
+  insertPlaceToken,
   MAX_CHAT_MENTIONS,
   selectDraftMention,
   serializeDraftMentions,
@@ -35,18 +38,18 @@ import {
   type DraftMention,
 } from '@travel-board/shared';
 
-import {
-  BoardPickerModal,
-  type PickerBoard,
-} from '@/components/board/board-picker-modal';
+import { BoardPickerModal } from '@/components/board/board-picker-modal';
 import { ChatAvatar } from '@/components/chat/chat-avatar';
+import { ChatPlacePickerSheet } from '@/components/chat/chat-place-picker';
 import { ChatState } from '@/components/chat/chat-state';
 import { CreateChatPollSheet } from '@/components/chat/chat-poll';
 import { GroupInviteSheet } from '@/components/chat/chat-invitations';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { ThemedText } from '@/components/themed-text';
+import { AppSheet } from '@/components/ui/app-sheet';
 import { IconButton } from '@/components/ui/icon-button';
-import { MaxContentWidth } from '@/constants/theme';
+import { PillButton } from '@/components/ui/pill-button';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { markConversationRead } from '@/hooks/use-live-conversations';
 import { useReactionsMap, useToggleReaction } from '@/hooks/use-reactions';
 import { useTheme } from '@/hooks/use-theme';
@@ -69,6 +72,16 @@ import type {
   ReactionSummary,
 } from '@/lib/types';
 
+type ChatAttachment =
+  | { kind: 'board'; id: string; title: string }
+  | {
+      kind: 'place';
+      id: string;
+      title: string;
+      subtitle: string;
+      imageUrl: string | null;
+    };
+
 export default function ChatViewScreen() {
   const { id: routeId } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(routeId) ? routeId[0] : routeId;
@@ -87,9 +100,12 @@ function ConversationScreen({ id }: { id: string }) {
   const [requestedCaret, setRequestedCaret] = useState<number>();
   const [inputFocused, setInputFocused] = useState(false);
   const [mentionOpen, setMentionOpen] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [placePickerOpen, setPlacePickerOpen] = useState(false);
   const [pollOpen, setPollOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [attachment, setAttachment] = useState<PickerBoard | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
   const [reactingId, setReactingId] = useState<string | null>(null);
@@ -344,7 +360,17 @@ function ConversationScreen({ id }: { id: string }) {
       router.push({ pathname: '/chat/[id]/details', params: { id: conversation.id } });
   };
   const draftBody = serializeDraftMentions(input, mentions);
-  const body = (attachment ? insertBoardMention(draftBody, attachment) : draftBody).trim();
+  const body = (attachment
+    ? attachment.kind === 'board'
+      ? insertBoardMention(draftBody, { id: attachment.id, title: attachment.title })
+      : insertPlaceToken(draftBody, {
+          placeId: attachment.id,
+          title: attachment.title,
+          subtitle: attachment.subtitle,
+          imageUrl: attachment.imageUrl,
+        })
+    : draftBody
+  ).trim();
   const canSend =
     Boolean(body) && body.length <= 2000 && Boolean(conversation) && !sending;
   const handleSend = async () => {
@@ -462,14 +488,14 @@ function ConversationScreen({ id }: { id: string }) {
           </Pressable>
           {conversation && (isGroup || other) ? (
             <IconButton
-              icon="information-circle-outline"
-              label={isGroup ? 'View group details' : 'View contact profile'}
-              onPress={openContact}
-              color={theme.chatAccent}
+              icon="ellipsis-vertical"
+              label="Chat options"
+              onPress={() => {
+                Keyboard.dismiss();
+                setMenuOpen(true);
+              }}
             />
           ) : null}
-          {conversation?.type === 'GROUP' && conversation.createdBy === myId && !unavailable && <IconButton
-            icon="person-add-outline" label="Invite group members" color={theme.chatAccent} onPress={() => { Keyboard.dismiss(); setInviteOpen(true); }} />}
         </View>
 
         <View
@@ -557,10 +583,7 @@ function ConversationScreen({ id }: { id: string }) {
                     {!sameDay ? (
                       <View style={styles.dayRow}>
                         <ThemedText
-                          style={[
-                            styles.day,
-                            { backgroundColor: theme.chatMuted },
-                          ]}
+                          style={styles.day}
                           themeColor="textSecondary"
                         >
                           {messageDay(item.createdAt)}
@@ -598,6 +621,9 @@ function ConversationScreen({ id }: { id: string }) {
                         router.push(`/board/${boardId}`)
                       }
                       onOpenUser={(userId) => router.push(`/user/${userId}`)}
+                      onOpenPlace={(placeId) =>
+                        router.push({ pathname: '/catalog', params: { place: placeId } })
+                      }
                     />
                   </View>
                 );
@@ -651,25 +677,49 @@ function ConversationScreen({ id }: { id: string }) {
               <View
                 style={[
                   styles.attachment,
-                  { backgroundColor: theme.chatMuted },
+                  {
+                    backgroundColor: theme.chatMuted,
+                    borderColor: theme.chatBorder,
+                  },
                 ]}
               >
-                <Ionicons
-                  name="map-outline"
-                  size={21}
-                  color={theme.chatAccent}
-                />
+                {attachment.kind === 'place' && attachment.imageUrl ? (
+                  <Image
+                    source={attachment.imageUrl}
+                    style={styles.attachmentImage}
+                    contentFit="cover"
+                    transition={120}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.attachmentIcon,
+                      { backgroundColor: theme.chatSurface },
+                    ]}
+                  >
+                    <Ionicons
+                      name={attachment.kind === 'place' ? 'location-outline' : 'map-outline'}
+                      size={20}
+                      color={theme.chatAccent}
+                    />
+                  </View>
+                )}
                 <View style={styles.attachmentCopy}>
                   <ThemedText type="small" themeColor="textSecondary">
-                    Sharing a board
+                    {attachment.kind === 'board' ? 'Sharing a board' : 'Sharing a place'}
                   </ThemedText>
                   <ThemedText type="smallBold" numberOfLines={1}>
                     {attachment.title}
                   </ThemedText>
+                  {attachment.kind === 'place' && attachment.subtitle ? (
+                    <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                      {attachment.subtitle}
+                    </ThemedText>
+                  ) : null}
                 </View>
                 <IconButton
                   icon="close"
-                  label="Remove board attachment"
+                  label={attachment.kind === 'place' ? 'Remove place attachment' : 'Remove board attachment'}
                   disabled={sending}
                   onPress={() => setAttachment(null)}
                 />
@@ -708,25 +758,28 @@ function ConversationScreen({ id }: { id: string }) {
             <View style={styles.inputRow}>
               <IconButton
                 icon="add"
-                label="Share a travel board"
-                color={theme.chatAccent}
+                label="Add to chat"
+                color={theme.onPrimary}
+                backgroundColor={theme.primary}
                 disabled={sending}
                 onPress={() => {
                   Keyboard.dismiss();
-                  setMentionOpen(true);
+                  setPlusOpen(true);
                 }}
               />
-              {isGroup && <IconButton icon="stats-chart-outline" label="Create poll" color={theme.chatAccent} onPress={() => { Keyboard.dismiss(); setPollOpen(true); }} />}
               <View
                 style={[
                   styles.inputField,
-                  { backgroundColor: theme.chatMuted },
+                  {
+                    backgroundColor: theme.chatSurface,
+                    borderColor: theme.chatBorder,
+                  },
                 ]}
               >
                 <ThemedInput
                   ref={inputRef}
                   accessibilityLabel="Message"
-                  placeholder="Message"
+                  placeholder={UI_MESSAGES.CHAT.SAY_SOMETHING}
                   placeholderTextColor={theme.textSecondary}
                   style={[styles.input, { color: theme.text }]}
                   value={input}
@@ -766,11 +819,11 @@ function ConversationScreen({ id }: { id: string }) {
                 />
               </View>
               <IconButton
-                icon="send"
+                icon="arrow-up"
                 label="Send message"
-                size={46}
-                color={theme.onPrimary}
-                backgroundColor={theme.primary}
+                size={44}
+                color={BRAND_COLORS.charcoal}
+                backgroundColor={theme.accent}
                 loading={sending}
                 disabled={!canSend && !sending}
                 onPress={() => void handleSend()}
@@ -795,10 +848,88 @@ function ConversationScreen({ id }: { id: string }) {
             const board = myBoardsQuery.data?.find(
               (entry) => entry.id === boardId,
             );
-            if (board) setAttachment({ id: board.id, title: board.title });
+            if (board) setAttachment({ kind: 'board', id: board.id, title: board.title });
             setMentionOpen(false);
           }}
         />
+        {placePickerOpen && (
+          <ChatPlacePickerSheet
+            onClose={() => setPlacePickerOpen(false)}
+            onPick={(place) => {
+              const subtitle = [place.city?.name, place.category?.name]
+                .filter(Boolean)
+                .join(' · ');
+              setAttachment({
+                kind: 'place',
+                id: place.id,
+                title: place.name,
+                subtitle,
+                imageUrl: place.primaryImageUrl ?? null,
+              });
+              setPlacePickerOpen(false);
+              Keyboard.dismiss();
+            }}
+          />
+        )}
+        <AppSheet visible={plusOpen} title="Add to chat" onClose={() => setPlusOpen(false)}>
+          <View style={{ gap: Spacing.two }}>
+            <PillButton
+              variant="secondary"
+              label={UI_MESSAGES.CHAT.SHARE_PLACE}
+              leadingIcon={<Ionicons name="location-outline" size={18} color={theme.text} />}
+              onPress={() => {
+                setPlusOpen(false);
+                setPlacePickerOpen(true);
+              }}
+            />
+            <PillButton
+              variant="secondary"
+              label={UI_MESSAGES.CHAT.SHARE_BOARD}
+              leadingIcon={<Ionicons name="map-outline" size={18} color={theme.text} />}
+              onPress={() => {
+                setPlusOpen(false);
+                setMentionOpen(true);
+              }}
+            />
+            {isGroup ? (
+              <PillButton
+                variant="secondary"
+                label="Create poll"
+                leadingIcon={<Ionicons name="stats-chart-outline" size={18} color={theme.text} />}
+                onPress={() => {
+                  setPlusOpen(false);
+                  setPollOpen(true);
+                }}
+              />
+            ) : null}
+          </View>
+        </AppSheet>
+        <AppSheet visible={menuOpen} title="Chat options" onClose={() => setMenuOpen(false)}>
+          <View style={{ gap: Spacing.two }}>
+            {conversation && (isGroup || other) ? (
+              <PillButton
+                variant="secondary"
+                label={isGroup ? 'View group details' : 'View profile'}
+                leadingIcon={<Ionicons name={isGroup ? 'people-outline' : 'person-outline'} size={18} color={theme.text} />}
+                onPress={() => {
+                  setMenuOpen(false);
+                  openContact();
+                }}
+              />
+            ) : null}
+            {conversation?.type === 'GROUP' && conversation.createdBy === myId && !unavailable ? (
+              <PillButton
+                variant="secondary"
+                label="Invite group members"
+                leadingIcon={<Ionicons name="person-add-outline" size={18} color={theme.text} />}
+                onPress={() => {
+                  setMenuOpen(false);
+                  setInviteOpen(true);
+                }}
+              />
+            ) : null}
+          </View>
+        </AppSheet>
         {pollOpen && isGroup && !unavailable && <CreateChatPollSheet conversationId={id} onClose={() => setPollOpen(false)} onCreated={(message) => {
           setLive((current) => ({ conversationId: id, items: mergeChatMessages(current.items, [message]) }));
         }} />}
@@ -821,9 +952,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    minHeight: 68,
+    minHeight: 58,
     paddingHorizontal: 8,
-    paddingVertical: 8,
+    paddingVertical: 5,
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexShrink: 0,
   },
@@ -836,49 +967,46 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   contactCopy: { flex: 1, minWidth: 0, gap: 2 },
-  contactName: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  contactName: { fontSize: 17, lineHeight: 23, fontWeight: '700' },
   subtitle: { fontSize: 12, lineHeight: 17, fontWeight: '400' },
   history: { flex: 1, minHeight: 0 },
   messageList: { flex: 1, minHeight: 0 },
   messageContent: {
     flexGrow: 1,
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
-  dayRow: { alignItems: 'center', paddingTop: 16, paddingBottom: 8 },
+  dayRow: { alignItems: 'center', paddingTop: 14, paddingBottom: 6 },
   day: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    overflow: 'hidden',
-    borderRadius: 10,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
   },
   composer: {
     paddingTop: 8,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     flexShrink: 0,
   },
-  mentionPanel: { marginBottom: 8, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 20 },
+  mentionPanel: { marginBottom: 4, padding: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 20 },
   mentionLabel: { paddingHorizontal: 12, paddingVertical: 6 },
   mentionRow: { minHeight: 46, paddingHorizontal: 10, borderRadius: 14, gap: 10, flexDirection: 'row', alignItems: 'center' },
   mentionName: { flex: 1 },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   inputField: {
     flex: 1,
     minWidth: 0,
-    borderRadius: 24,
-    paddingHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 12,
     paddingVertical: 1,
   },
   input: {
-    minHeight: 44,
-    maxHeight: 120,
-    paddingTop: 11,
-    paddingBottom: 11,
+    minHeight: 42,
+    maxHeight: 110,
+    paddingTop: 9,
+    paddingBottom: 9,
     fontSize: 16,
     lineHeight: 22,
     textAlignVertical: 'center',
@@ -886,14 +1014,23 @@ const styles = StyleSheet.create({
   attachment: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingLeft: 16,
-    paddingVertical: 4,
-    marginHorizontal: 4,
+    gap: 10,
+    paddingLeft: 6,
+    paddingRight: 6,
+    paddingVertical: 6,
     marginBottom: 8,
-    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
   },
-  attachmentCopy: { flex: 1, minWidth: 0, gap: 2 },
+  attachmentImage: { width: 40, height: 40, borderRadius: 9 },
+  attachmentIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachmentCopy: { flex: 1, minWidth: 0, gap: 1 },
   error: {
     paddingHorizontal: 12,
     paddingBottom: 8,
