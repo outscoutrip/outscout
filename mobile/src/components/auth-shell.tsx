@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -62,7 +63,13 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
           ]}
         >
           <View style={[styles.grabber, { backgroundColor: theme.backgroundSelected }]} />
-          <View style={styles.scrollContent}>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.heading}>
               <ThemedText type="subtitle" style={styles.title} accessibilityRole="header">
                 {title}
@@ -76,7 +83,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
             </View>
             <View style={styles.cardBody}>{children}</View>
             {footer ? <View style={styles.footer}>{footer}</View> : null}
-          </View>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -210,6 +217,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   imageShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(17, 17, 17, 0.06)' },
   topSpace: { height: '24%', minHeight: 96 },
+  scrollView: { flex: 1 },
   card: {
     flex: 1,
     borderTopLeftRadius: 32,
@@ -226,7 +234,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
   },
   scrollContent: {
-    flex: 1,
+    flexGrow: 1,
     gap: Spacing.three,
     paddingTop: Spacing.one,
     paddingBottom: Spacing.two,

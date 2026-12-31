@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 
@@ -9,8 +9,6 @@ import {
   AuthField,
   AuthShell,
 } from '@/components/auth-shell';
-import { ApiUrlButton } from '@/components/api-url-button';
-import { AuthLocationPrompt } from '@/components/auth-location-prompt';
 import { GoogleButton } from '@/components/google-button';
 import { ThemedText } from '@/components/themed-text';
 import { PillButton } from '@/components/ui/pill-button';
@@ -19,6 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { useAuthStore } from '@/lib/auth-store';
+import { useDeviceLocationStore } from '@/lib/device-location';
 import { useOnboardingStore } from '@/lib/onboarding-store';
 import { queryClient } from '@/lib/query-client';
 import { APP, UI_MESSAGES, type OnboardingProfileInput } from '@travel-board/shared';
@@ -33,6 +32,10 @@ export default function AuthScreen() {
   const onboardingPlan = useOnboardingStore((state) => state.plan);
   const onboardingInterests = useOnboardingStore((state) => state.interests);
   const clearOnboardingProfile = useOnboardingStore((state) => state.clearProfile);
+  const location = useDeviceLocationStore((state) => state.location);
+  const locationHydrated = useDeviceLocationStore((state) => state.hydrated);
+  const requestLocation = useDeviceLocationStore((state) => state.request);
+  const requestedLocationPermission = useRef(false);
 
   const [mode, setMode] = useState<AuthMode>(
     params.mode === 'register' ? 'register' : 'sign-in',
@@ -78,6 +81,12 @@ export default function AuthScreen() {
       useNativeDriver: true,
     }).start();
   }, [mode, modeMotion]);
+
+  useEffect(() => {
+    if (!locationHydrated || location || requestedLocationPermission.current) return;
+    requestedLocationPermission.current = true;
+    void requestLocation();
+  }, [location, locationHydrated, requestLocation]);
 
   const submit = useCallback(async () => {
     if (mode === 'sign-in') {
@@ -191,7 +200,6 @@ export default function AuthScreen() {
         }
       >
         <Animated.View style={[styles.form, animatedForm]}>
-          <AuthLocationPrompt />
           <AuthField
             label={UI_MESSAGES.AUTH.EMAIL_LABEL}
             icon="mail-outline"
@@ -261,7 +269,6 @@ export default function AuthScreen() {
           </View>
         </Animated.View>
       </AuthShell>
-      {mode === 'sign-in' ? <ApiUrlButton /> : null}
     </View>
   );
 }

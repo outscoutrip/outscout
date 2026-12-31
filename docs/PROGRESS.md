@@ -1,5 +1,13 @@
 # Release progress
 
+## 2026-12-31 — Admin entry and Google sign-in configuration
+
+- Anonymous `/admin` requests now go to the dedicated `/admin/login` screen; the web edge proxy no longer intercepts that login route and sends it to ordinary account login. Removed the obsolete API URL switch from the mobile sign-in screen.
+- Production auth refresh cookies now use `SameSite=None; Secure` so the Vercel callback can refresh against the separate Render API origin. This fixes the Lax-cookie omission in cross-site fetches; browsers that block third-party cookies can still require a same-site API proxy.
+- Compared the supplied OAuth exports without exposing credential values. The web client ID matches the ID in the Render `/auth/google` redirect log. Its local JSON lists the Vercel root as its redirect URI, while the backend requests `https://outscout-api-server.onrender.com/auth/google/callback`; verify that exact callback is present in the current Cloud Console client (the logged 302 only shows the redirect to Google). The three other exports use the `installed` schema and contain no Android package/SHA or iOS URL-scheme metadata; they do not replace platform OAuth registration.
+- Set the GitHub `production` environment secret `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` from the matching web client export. The Android app uses this Web client ID as the token audience; Android OAuth registration still needs package `com.outscout.app` and the signing SHA-1 for the installed build. No iOS client was present in `.secrets`, so `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` remains unset rather than using an unrelated client.
+- Google sign-in was not completed with a real user session in this pass. Android/iOS runtime acceptance remains owner-run; the production AAB must be rebuilt to pick up the updated environment secret.
+
 ## 2026-12-14 — Discovery layouts and Select menus
 
 - Changed the shared AppSelect from expanding inline to an anchored native modal menu. Options scroll within safe-area and keyboard bounds. Outside taps, accessibility escape and Android back close the menu and return focus to its field. Long selected values stay on one line.
@@ -771,3 +779,9 @@
 - Added `/admin/login` with a responsive split layout: staff sign-in on the left and the existing Outscout trip photograph on the right. The mobile layout stacks the photo above the form.
 - Reused the shared email/password authentication flow while keeping the admin form focused on staff access. The Admin workspace sign-in action now opens this route; admin API access remains enforced by the backend guard.
 - Checks: targeted web ESLint, web TypeScript and the production web build pass. The build still reports the existing `metadataBase` warning for social image URL resolution.
+
+## 2026-12-31 - Mobile sign-in location permission and form access
+
+- Removed the large location card from the mobile sign-in/register screen. When location state finishes hydrating and no saved location exists, the screen requests the native foreground location permission directly; denial leaves sign-in available.
+- Made the shared auth card content scrollable and keyboard-aware so the submit action remains reachable on short screens and while the keyboard is open.
+- Mobile runtime permission and keyboard behavior remain pending owner verification on a device.
