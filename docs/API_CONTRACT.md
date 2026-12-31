@@ -37,7 +37,7 @@ Main NestJS API is the public entry point. The code and Swagger decorators in `b
 | Board payloads | Create/update accept an optional `categoryId` (UUID). Board detail and feed rows return `category: { id, name, slug, icon, color } | null`. `null` clears the theme. |
 | `GET /board-categories` | Public list of active board/trip themes (`slug`, `name`, `description`, `icon`, `color`, `displayOrder`), sorted by display order. |
 | `/admin/board-categories`, `/admin/board-categories/:id` | Staff-only taxonomy list, create, update and delete. Deletes null the reference on existing boards; every write bumps the explore feed version. |
-| `/explore`, `/explore/following`, `/boards/:id/like`, `/boards/:id/save` | Scope discovery and public metadata to accessible boards. `GET /explore` accepts `?category=<slug>`; unknown or hidden themes return an empty feed. |
+| `/explore`, `/explore/following`, `/boards/:id/like`, `/boards/:id/save` | Scope discovery and public metadata to accessible boards. `GET /explore` accepts `?category=<slug>`; unknown or hidden themes return an empty feed. Public board summary rows include `experienceType` so clients can render the matching local cover artwork when a board has no custom cover. |
 | `/chat`, `/notifications`, `/admin`, `/board-reports` | Respect existing membership, current-user and admin guards. |
 | `POST /push/tokens`, `DELETE /push/tokens` | Authenticated device registration. `platform` selects `EXPO`, `FCM` or `WEB_PUSH`; Expo and FCM use distinct delivery gateways. Web Push delivery is not currently implemented. |
 | `GET /places/search?q=`, `GET /places/details?placeId=`, `GET /places/photo?name=` | Existing provider-independent list/detail shape and photo stream. Keep legacy IDs supported. |

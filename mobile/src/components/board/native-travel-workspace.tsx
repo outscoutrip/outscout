@@ -399,20 +399,54 @@ export function NativeTravelWorkspace({
         <PillButton compact variant="secondary" label="Duplicate board" loading={copying} onPress={onCopy} />
       </TripPanel>}
       {tab === 'board' && <View style={tripStyles.stack}>
-        <View style={tripStyles.split}>
-          <View style={[tripStyles.row, tripStyles.grow]}>
-            {full && <IconButton icon="chevron-back" label="Back to trip" onPress={() => setFull(false)} />}
-            <ThemedText type="subtitle" numberOfLines={1} style={tripStyles.grow}>{full ? board.title : 'Trip canvas'}</ThemedText>
-          </View>
-          {full && items.length > 0 && <PillButton compact variant="secondary" label="Destinations" onPress={() => setCanvasPlaces(true)} />}
-          <PillButton compact variant="ghost" label={full ? 'Exit full screen' : 'Full screen'}
-            leadingIcon={<Ionicons name={full ? 'contract-outline' : 'expand-outline'} size={16} color={theme.text} />}
-            onPress={() => { scroll.current?.scrollTo({ y: 0, animated: false }); setFull(!full); }} />
-        </View>
-        <View style={[styles.canvas, { borderColor: theme.borderSubtle, backgroundColor: theme.backgroundElement, height: full ? Math.max(350, height - 90) : 368 }]}
-          onTouchStart={() => setTouchingCanvas(true)} onTouchEnd={() => setTouchingCanvas(false)} onTouchCancel={() => setTouchingCanvas(false)}>
-          {renderCanvas(full)}
-        </View>
+        {full ? (
+          <>
+            <View style={tripStyles.split}>
+              <View style={[tripStyles.row, tripStyles.grow]}>
+                <IconButton icon="chevron-back" label="Back to trip" onPress={() => setFull(false)} />
+                <ThemedText type="subtitle" numberOfLines={1} style={tripStyles.grow}>{board.title}</ThemedText>
+              </View>
+              {items.length > 0 && <PillButton compact variant="secondary" label="Destinations" onPress={() => setCanvasPlaces(true)} />}
+              <PillButton compact variant="ghost" label="Exit full screen"
+                leadingIcon={<Ionicons name="contract-outline" size={16} color={theme.text} />}
+                onPress={() => setFull(false)} />
+            </View>
+            <View style={[styles.canvas, { borderColor: theme.borderSubtle, backgroundColor: theme.backgroundElement, height: Math.max(350, height - 90) }]}
+              onTouchStart={() => setTouchingCanvas(true)} onTouchEnd={() => setTouchingCanvas(false)} onTouchCancel={() => setTouchingCanvas(false)}>
+              {renderCanvas(true)}
+            </View>
+          </>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open your visual canvas full screen"
+            onPress={() => {
+              hapticFeedback('light');
+              scroll.current?.scrollTo({ y: 0, animated: false });
+              setFull(true);
+            }}
+            style={({ pressed }) => [styles.canvasPreview, { backgroundColor: theme.surfaceCard, borderColor: theme.borderSubtle }, pressed && styles.canvasPreviewPressed]}
+          >
+            <View style={[styles.canvasPreviewArt, { backgroundColor: theme.backgroundElement, borderColor: theme.borderSubtle }]}>
+              <View style={[styles.canvasPreviewLine, { backgroundColor: theme.borderSubtle }]} />
+              <View style={[styles.canvasPreviewNode, styles.canvasPreviewNodeOne, { borderColor: theme.borderSubtle, backgroundColor: theme.surfaceCard }]}>
+                <View style={[styles.canvasPreviewMark, { backgroundColor: theme.accent }]} />
+              </View>
+              <View style={[styles.canvasPreviewNode, styles.canvasPreviewNodeTwo, { borderColor: theme.borderSubtle, backgroundColor: theme.surfaceCard }]}>
+                <View style={[styles.canvasPreviewMark, { backgroundColor: theme.golden }]} />
+              </View>
+              <View style={[styles.canvasPreviewDot, styles.canvasPreviewDotOne, { backgroundColor: theme.textSecondary }]} />
+              <View style={[styles.canvasPreviewDot, styles.canvasPreviewDotTwo, { backgroundColor: theme.textSecondary }]} />
+              <View style={[styles.canvasPreviewDot, styles.canvasPreviewDotThree, { backgroundColor: theme.textSecondary }]} />
+            </View>
+            <View style={styles.canvasPreviewCopy}>
+              <ThemedText type="smallBold">Your visual canvas</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">See your ideas come together.</ThemedText>
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>Open canvas</ThemedText>
+            </View>
+            <Ionicons name="arrow-up-outline" size={18} color={theme.textSecondary} />
+          </Pressable>
+        )}
         {!full && <>
           {board.sections.length === 0 ? (
             !editable ? <EmptySection icon="map-outline" title="No stops yet" description="Add a day to start building your plan." /> : null
@@ -672,6 +706,19 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   fullContent: { paddingBottom: Spacing.three },
+  canvasPreview: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.two },
+  canvasPreviewPressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
+  canvasPreviewArt: { width: 64, height: 58, borderWidth: 1, borderRadius: Radius.lg, overflow: 'hidden' },
+  canvasPreviewLine: { position: 'absolute', left: 24, top: 28, width: 17, height: 1 },
+  canvasPreviewNode: { position: 'absolute', width: 23, height: 18, borderWidth: 1, borderRadius: 5, padding: 3, justifyContent: 'center' },
+  canvasPreviewNodeOne: { left: 5, top: 8 },
+  canvasPreviewNodeTwo: { right: 5, bottom: 8 },
+  canvasPreviewMark: { width: 11, height: 7, borderRadius: 2 },
+  canvasPreviewDot: { position: 'absolute', width: 2, height: 2, borderRadius: 1 },
+  canvasPreviewDotOne: { left: 34, top: 9 },
+  canvasPreviewDotTwo: { left: 44, top: 17 },
+  canvasPreviewDotThree: { left: 32, bottom: 12 },
+  canvasPreviewCopy: { flex: 1, minWidth: 0, gap: 2 },
   visitPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
   canvas: { borderRadius: Radius.xl, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   detailImage: { height: 170, borderRadius: Radius.lg },

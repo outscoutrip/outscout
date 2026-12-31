@@ -30,6 +30,7 @@ export interface FeedItem {
   coverImageUrl: string | null;
   destination: string | null;
   boardType: string;
+  experienceType: schema.Board['experienceType'];
   /** Admin-curated trip theme, when assigned. */
   category: {
     id: string;
@@ -297,6 +298,7 @@ export class DiscoveryService {
         coverImageUrl: board.coverImageUrl,
         destination: board.destination,
         boardType: board.boardType,
+        experienceType: board.experienceType,
         category: category
           ? {
               id: category.id,

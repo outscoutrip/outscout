@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.outscout.app",
+      "sha256_cert_fingerprints": [
+        "BD:96:18:28:26:A0:5D:1C:E0:4C:BF:83:72:45:E5:AE:2E:64:61:C3:28:19:06:3C:4F:51:3A:EC:32:AF:94:74",
+        "B2:96:5C:17:06:7F:E4:61:97:B6:38:E7:8A:B3:E7:CA:47:52:21:75:A4:A9:7C:CE:99:56:1B:0F:1E:B2:AE:6E",
+        "95:0C:20:8D:46:1D:21:10:6A:96:85:31:FD:E0:EC:87:CC:F4:AE:F0:7C:87:30:31:FB:32:D2:61:8F:01:11:FA",
+        "86:9D:8A:3D:CC:66:68:AD:F0:7F:7F:B7:38:A4:D0:75:28:10:22:73:89:41:8A:45:DC:05:A2:38:B6:85:8D:EF"
+      ]
+    }
+  }
+]

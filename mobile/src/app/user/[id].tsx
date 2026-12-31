@@ -40,6 +40,7 @@ function toCardModel(board: UserBoardFeedItem): BoardCardModel {
   return {
     id: board.id,
     coverImageUrl: board.coverImageUrl,
+    experienceType: board.experienceType,
     title: board.title,
     destination: board.destination,
     badge:

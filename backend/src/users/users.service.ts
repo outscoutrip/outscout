@@ -72,6 +72,7 @@ export interface UserBoardFeedItem {
   coverImageUrl: string | null;
   destination: string | null;
   boardType: string;
+  experienceType: schema.Board['experienceType'];
   category: {
     id: string;
     name: string;
@@ -426,6 +427,7 @@ export class UsersService {
           coverImageUrl: b.coverImageUrl,
           destination: b.destination,
           boardType: b.boardType,
+          experienceType: b.experienceType,
           category: category
             ? {
                 id: category.id,

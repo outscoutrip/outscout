@@ -21,6 +21,7 @@ function toCardModel(item: FeedItem): BoardCardModel {
   return {
     id: item.id,
     coverImageUrl: item.coverImageUrl,
+    experienceType: item.experienceType,
     title: item.title,
     destination: item.destination,
     badge:

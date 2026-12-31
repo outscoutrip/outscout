@@ -15,6 +15,7 @@ describe('DiscoveryService public cache visibility', () => {
         coverImageUrl: null,
         destination: null,
         boardType: 'ITINERARY',
+        experienceType: 'TRIP',
         category: null,
         itemCount: 1,
         likeCount: 0,

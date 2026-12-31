@@ -19,7 +19,15 @@ const GOOGLE_GREEN = "#34A853";
 const GOOGLE_YELLOW = "#FBBC05";
 const GOOGLE_RED = "#EA4335";
 
-export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; returnPath: string }) {
+export function AuthForm({
+  mode,
+  returnPath,
+  audience = "public",
+}: {
+  mode: "login" | "signup";
+  returnPath: string;
+  audience?: "public" | "admin";
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,6 +35,7 @@ export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; retur
   const [error, setError] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
+  const isAdmin = audience === "admin";
 
   const authMutation = useMutation({
     mutationFn: (payload: {
@@ -67,14 +76,24 @@ export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; retur
     <div className="mx-auto w-full max-w-sm">
       <form
         onSubmit={submit}
-        className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        className={
+          isAdmin
+            ? "space-y-5"
+            : "space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        }
       >
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            {isSignup ? "Create your account" : "Welcome back"}
+          <h1 className={isAdmin
+            ? "text-3xl font-bold tracking-[-0.04em] text-foreground sm:text-4xl"
+            : "text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"}>
+            {isSignup ? "Create your account" : isAdmin ? "Admin sign in" : "Welcome back"}
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {isSignup
+          <p className={isAdmin
+            ? "mt-2 max-w-md text-sm leading-6 text-muted-foreground sm:text-base"
+            : "mt-1 text-sm text-zinc-500 dark:text-zinc-400"}>
+            {isAdmin
+              ? "Sign in with your Outscout staff account to manage the workspace."
+              : isSignup
               ? UI_MESSAGES.AUTH.JOIN_TAGLINE
               : "Sign in to continue planning trips together."}
           </p>
@@ -106,6 +125,7 @@ export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; retur
             placeholder="you@example.com"
             autoComplete="email"
             required
+            className={isAdmin ? "h-12 rounded-xl bg-card px-4" : undefined}
           />
         </div>
 
@@ -121,6 +141,7 @@ export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; retur
             required
             minLength={8}
             maxLength={72}
+            className={isAdmin ? "h-12 rounded-xl bg-card px-4" : undefined}
           />
           <div className="flex items-center justify-between">
             <p className="text-xs text-zinc-400 dark:text-zinc-500">
@@ -146,7 +167,7 @@ export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; retur
           </p>
         )}
 
-        <Button type="submit" disabled={busy} className="w-full">
+        <Button type="submit" disabled={busy} variant={isAdmin ? "brand" : "default"} className={isAdmin ? "h-12 w-full rounded-xl" : "w-full"}>
           {busy ? (
             <Loader2 className="size-4 animate-spin" />
           ) : isSignup ? (
@@ -154,59 +175,61 @@ export function AuthForm({ mode, returnPath }: { mode: "login" | "signup"; retur
           ) : (
             <LogIn className="size-4" />
           )}
-          {isSignup ? "Create account" : "Sign in"}
+          {isSignup ? "Create account" : isAdmin ? "Sign in to admin" : "Sign in"}
         </Button>
 
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-zinc-200 dark:border-zinc-800" />
+        {!isAdmin && <>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-zinc-200 dark:border-zinc-800" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase tracking-wide text-zinc-400">
+              <span className="bg-white px-2 dark:bg-zinc-900">or</span>
+            </div>
           </div>
-          <div className="relative flex justify-center text-xs uppercase tracking-wide text-zinc-400">
-            <span className="bg-white px-2 dark:bg-zinc-900">or</span>
-          </div>
-        </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={continueWithGoogle}
-          className="w-full"
-        >
-          <svg className="size-4" viewBox="0 0 24 24" aria-hidden>
-            <path
-              fill={GOOGLE_BLUE}
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"
-            />
-            <path
-              fill={GOOGLE_GREEN}
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"
-            />
-            <path
-              fill={GOOGLE_YELLOW}
-              d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84Z"
-            />
-            <path
-              fill={GOOGLE_RED}
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06L5.84 9.9C6.71 7.31 9.14 5.38 12 5.38Z"
-            />
-          </svg>
-          Continue with Google
-        </Button>
-
-        <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">
-          {isSignup
-            ? UI_MESSAGES.AUTH.HAVE_ACCOUNT
-            : UI_MESSAGES.AUTH.NEW_HERE}{" "}
-          <Link
-            href={{ pathname: isSignup ? "/login" : "/signup", query: returnPath === "/" ? undefined : { next: returnPath } }}
-            className="font-medium text-primary hover:underline"
+          <Button
+            type="button"
+            variant="outline"
+            onClick={continueWithGoogle}
+            className="w-full"
           >
-            {isSignup ? "Sign in" : "Create an account"}
-          </Link>
-        </p>
-        {isSignup && <p className="text-center text-xs text-muted-foreground">
-          By creating an account you agree to the <Link href="/terms" className="underline">Terms of service</Link>. Read the <Link href="/privacy" className="underline">Privacy policy</Link>.
-        </p>}
+            <svg className="size-4" viewBox="0 0 24 24" aria-hidden>
+              <path
+                fill={GOOGLE_BLUE}
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"
+              />
+              <path
+                fill={GOOGLE_GREEN}
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"
+              />
+              <path
+                fill={GOOGLE_YELLOW}
+                d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84Z"
+              />
+              <path
+                fill={GOOGLE_RED}
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06L5.84 9.9C6.71 7.31 9.14 5.38 12 5.38Z"
+              />
+            </svg>
+            Continue with Google
+          </Button>
+
+          <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">
+            {isSignup
+              ? UI_MESSAGES.AUTH.HAVE_ACCOUNT
+              : UI_MESSAGES.AUTH.NEW_HERE}{" "}
+            <Link
+              href={{ pathname: isSignup ? "/login" : "/signup", query: returnPath === "/" ? undefined : { next: returnPath } }}
+              className="font-medium text-primary hover:underline"
+            >
+              {isSignup ? "Sign in" : "Create an account"}
+            </Link>
+          </p>
+          {isSignup && <p className="text-center text-xs text-muted-foreground">
+            By creating an account you agree to the <Link href="/terms" className="underline">Terms of service</Link>. Read the <Link href="/privacy" className="underline">Privacy policy</Link>.
+          </p>}
+        </>}
       </form>
     </div>
   );

@@ -28,6 +28,7 @@ export interface FeedItem {
   coverImageUrl: string | null;
   destination: string | null;
   boardType: string;
+  experienceType?: ExperienceType;
   category: BoardCategoryRef | null;
   itemCount: number;
   likeCount: number;
@@ -135,6 +136,7 @@ export interface UserBoardFeedItem {
   coverImageUrl: string | null;
   destination: string | null;
   boardType: string;
+  experienceType?: ExperienceType;
   category: BoardCategoryRef | null;
   itemCount: number;
   likeCount: number;

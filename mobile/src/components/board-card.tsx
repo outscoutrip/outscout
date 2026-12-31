@@ -1,9 +1,9 @@
-import { boardCoverPlaceholder } from '@/constants/board-cover';
+import { EXPERIENCE_IMAGES } from '@/constants/experience-images';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Ionicons } from '@/components/ui/brand-icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { BOARD_ROLE_LABELS } from '@travel-board/shared';
+import { BOARD_ROLE_LABELS, type ExperienceType } from '@travel-board/shared';
 
 import { Avatar } from '@/components/avatar';
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +15,7 @@ import type { MyBoard } from '@/lib/types';
 export interface BoardCardModel {
   id: string;
   coverImageUrl: string | null;
+  experienceType?: ExperienceType | null;
   title: string;
   destination: string | null;
   /** Optional chip shown over the cover (e.g. "Itinerary", "Private"). */
@@ -56,6 +57,7 @@ export function myBoardCardModel(board: MyBoard, index: number): BoardCardModel 
   return {
     id: board.id,
     coverImageUrl: board.coverImageUrl,
+    experienceType: board.experienceType,
     title: board.title,
     destination: board.destination,
     // Theme first so discovery cards surface taxonomy; private boards still
@@ -104,6 +106,7 @@ export function BoardCard({
 
   const saves = formatCount(board.saveCount);
   const likes = formatCount(board.likeCount);
+  const fallbackCover = EXPERIENCE_IMAGES[board.experienceType ?? 'TRIP'];
 
   if (variant === 'stacked') {
     return (
@@ -122,8 +125,8 @@ export function BoardCard({
       >
         <View style={[styles.stackedCover, { backgroundColor: theme.backgroundElement }]}>
           <Image
-            source={board.coverImageUrl ? { uri: board.coverImageUrl } : boardCoverPlaceholder}
-            placeholder={boardCoverPlaceholder}
+            source={board.coverImageUrl ? { uri: board.coverImageUrl } : fallbackCover}
+            placeholder={fallbackCover}
             placeholderContentFit="cover"
             style={StyleSheet.absoluteFill}
             contentFit="cover"
@@ -187,8 +190,8 @@ export function BoardCard({
         ]}
       >
         <Image
-          source={board.coverImageUrl ? { uri: board.coverImageUrl } : boardCoverPlaceholder}
-          placeholder={boardCoverPlaceholder}
+          source={board.coverImageUrl ? { uri: board.coverImageUrl } : fallbackCover}
+          placeholder={fallbackCover}
           placeholderContentFit="cover"
           style={StyleSheet.absoluteFill}
           contentFit="cover"
