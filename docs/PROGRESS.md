@@ -771,3 +771,9 @@
 - Added `/admin/login` with a responsive split layout: staff sign-in on the left and the existing Outscout trip photograph on the right. The mobile layout stacks the photo above the form.
 - Reused the shared email/password authentication flow while keeping the admin form focused on staff access. The Admin workspace sign-in action now opens this route; admin API access remains enforced by the backend guard.
 - Checks: targeted web ESLint, web TypeScript and the production web build pass. The build still reports the existing `metadataBase` warning for social image URL resolution.
+
+## 2026-12-31 - Mobile sign-in location permission and form access
+
+- Removed the large location card from the mobile sign-in/register screen. When location state finishes hydrating and no saved location exists, the screen requests the native foreground location permission directly; denial leaves sign-in available.
+- Made the shared auth card content scrollable and keyboard-aware so the submit action remains reachable on short screens and while the keyboard is open.
+- Mobile runtime permission and keyboard behavior remain pending owner verification on a device.
