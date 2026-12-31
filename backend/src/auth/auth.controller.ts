@@ -193,37 +193,47 @@ export class AuthController {
   // ── Cookie helpers ─────────────────────────────────────────
 
   private setAuthCookies(res: Response, tokens: TokensResponse): void {
-    const isProd = this.configService.get('NODE_ENV') === 'production';
+    const secure = this.useSecureAuthCookies();
     res.cookie('tb_access_token', tokens.accessToken, {
       httpOnly: true,
-      secure: isProd,
+      secure,
       sameSite: 'lax',
       maxAge: 15 * 60 * 1000, // 15 minutes
       path: '/',
     });
     res.cookie('tb_refresh_token', tokens.refreshToken, {
       httpOnly: true,
-      secure: isProd,
+      secure,
       // Web is served from Vercel while this API is on Render. Its callback
       // refresh request is a cross-site fetch, so Lax silently drops this
       // cookie even though the OAuth top-level redirect succeeds.
-      sameSite: isProd ? 'none' : 'lax',
+      sameSite: secure ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       path: '/auth',
     });
   }
 
   private clearAuthCookies(res: Response): void {
-    const isProd = this.configService.get('NODE_ENV') === 'production';
+    const secure = this.useSecureAuthCookies();
     res.clearCookie('tb_access_token', {
       path: '/',
-      secure: isProd,
+      secure,
       sameSite: 'lax',
     });
     res.clearCookie('tb_refresh_token', {
       path: '/auth',
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
+      secure,
+      sameSite: secure ? 'none' : 'lax',
     });
+  }
+
+  /** Use the configured browser origin so hosted HTTPS works even when the
+   * platform does not inject NODE_ENV=production into the backend process. */
+  private useSecureAuthCookies(): boolean {
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL');
+    return (
+      this.configService.get('NODE_ENV') === 'production' ||
+      frontendUrl?.startsWith('https://') === true
+    );
   }
 }
