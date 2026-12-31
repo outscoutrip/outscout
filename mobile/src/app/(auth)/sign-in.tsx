@@ -9,7 +9,6 @@ import {
   AuthField,
   AuthShell,
 } from '@/components/auth-shell';
-import { ApiUrlButton } from '@/components/api-url-button';
 import { GoogleButton } from '@/components/google-button';
 import { ThemedText } from '@/components/themed-text';
 import { PillButton } from '@/components/ui/pill-button';
@@ -270,7 +269,6 @@ export default function AuthScreen() {
           </View>
         </Animated.View>
       </AuthShell>
-      {mode === 'sign-in' ? <ApiUrlButton /> : null}
     </View>
   );
 }

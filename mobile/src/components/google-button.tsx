@@ -17,6 +17,7 @@ import { TouchTarget } from '@/constants/theme';
 import { api, ApiError } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { useAuthStore } from '@/lib/auth-store';
+import { logger } from '@/lib/logger';
 import { queryClient } from '@/lib/query-client';
 import { UI_MESSAGES, type OnboardingProfileInput } from '@travel-board/shared';
 
@@ -84,6 +85,11 @@ export function GoogleButton({
               router.replace('/(tabs)');
     } catch (err) {
       if (isErrorWithCode(err) && err.code === statusCodes.SIGN_IN_CANCELLED) return;
+      if (isErrorWithCode(err)) {
+        logger.error('auth', `Google native sign-in failed (${err.code})`);
+      } else {
+        logger.error('auth', 'Google native sign-in failed', err);
+      }
       setError(
         err instanceof ApiError ? err.message : UI_MESSAGES.AUTH.GOOGLE_FAILED,
       );

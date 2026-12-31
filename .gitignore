@@ -40,3 +40,5 @@ rd*.json
 /tmp-reference-clone/
 /tmp-rea-clone/
 /tmp-patch-issues.ps1
+
+.secrets

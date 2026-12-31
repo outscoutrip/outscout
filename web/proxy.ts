@@ -22,6 +22,12 @@ const SESSION_COOKIES = ["tb_access_token", "tb_refresh_token", "tb_auth"];
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // Admin has its own sign-in screen and audience. Let it render without a
+  // session, then require a session for every other admin route below.
+  if (pathname === "/admin/login") {
+    return NextResponse.next();
+  }
+
   const isProtected = pathname === "/boards" || pathname === "/boards/new" ||
     PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!isProtected) {
@@ -36,7 +42,9 @@ export function proxy(request: NextRequest) {
   }
 
   const loginUrl = request.nextUrl.clone();
-  loginUrl.pathname = "/login";
+  loginUrl.pathname = pathname === "/admin" || pathname.startsWith("/admin/")
+    ? "/admin/login"
+    : "/login";
   loginUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
   return NextResponse.redirect(loginUrl);
 }

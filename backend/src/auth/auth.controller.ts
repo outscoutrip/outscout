@@ -198,7 +198,10 @@ export class AuthController {
     res.cookie('tb_refresh_token', tokens.refreshToken, {
       httpOnly: true,
       secure: isProd,
-      sameSite: 'lax',
+      // Web is served from Vercel while this API is on Render. Its callback
+      // refresh request is a cross-site fetch, so Lax silently drops this
+      // cookie even though the OAuth top-level redirect succeeds.
+      sameSite: isProd ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       path: '/auth',
     });
