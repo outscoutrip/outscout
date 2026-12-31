@@ -8,6 +8,7 @@
 - Set the GitHub `production` environment secret `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` from the matching web client export. The Android app uses this Web client ID as the token audience; Android OAuth registration still needs package `com.outscout.app` and the signing SHA-1 for the installed build. No iOS client was present in `.secrets`, so `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` remains unset rather than using an unrelated client.
 - Google sign-in was not completed with a real user session in this pass. Android/iOS runtime acceptance remains owner-run; the production AAB must be rebuilt to pick up the updated environment secret.
 - Follow-up for production refresh 401s: web refresh is now serialized across tabs with the browser Web Locks API, and the API clears cookies when the submitted refresh token is absent, expired or already rotated. Temporary non-401 failures preserve the browser session marker for retry. A token already revoked in Postgres still requires one fresh sign-in; that rejection now removes the stale cookie instead of sending it on later requests.
+- Production logs show native mobile refresh succeeds with a request-body token and `/auth/me` returns 200, while web Google callback redirects successfully and the subsequent cookie-only refresh returns 401. Cookie `Secure`/`SameSite=None` selection now also follows the configured HTTPS `FRONTEND_URL`, so Render behavior does not depend on `NODE_ENV` being injected.
 
 ## 2026-12-14 — Discovery layouts and Select menus
 
