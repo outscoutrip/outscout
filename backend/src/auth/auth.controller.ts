@@ -73,11 +73,17 @@ export class AuthController {
       Record<string, string | undefined> | undefined;
     const token = dto.refreshToken ?? cookies?.tb_refresh_token;
     if (!token) {
+      this.clearAuthCookies(res);
       throw new UnauthorizedException(MESSAGES.AUTH.INVALID_REFRESH_TOKEN);
     }
-    const result = await this.authService.refresh(token);
-    this.setAuthCookies(res, result);
-    return result;
+    try {
+      const result = await this.authService.refresh(token);
+      this.setAuthCookies(res, result);
+      return result;
+    } catch (error) {
+      if (error instanceof UnauthorizedException) this.clearAuthCookies(res);
+      throw error;
+    }
   }
 
   @Public()
@@ -208,7 +214,16 @@ export class AuthController {
   }
 
   private clearAuthCookies(res: Response): void {
-    res.clearCookie('tb_access_token', { path: '/' });
-    res.clearCookie('tb_refresh_token', { path: '/auth' });
+    const isProd = this.configService.get('NODE_ENV') === 'production';
+    res.clearCookie('tb_access_token', {
+      path: '/',
+      secure: isProd,
+      sameSite: 'lax',
+    });
+    res.clearCookie('tb_refresh_token', {
+      path: '/auth',
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
+    });
   }
 }
