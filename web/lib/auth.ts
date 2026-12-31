@@ -92,27 +92,45 @@ export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    try {
-      const res = await fetch(`${API_URL}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include', // send httpOnly cookies
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}', // empty body — cookie has the refresh token
-      });
-      if (!res.ok) {
-        clearTokens();
-        notifyAuthChanged('logout');
+    const refresh = async (): Promise<string | null> => {
+      try {
+        const res = await fetch(`${API_URL}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (res.status === 401) {
+          clearTokens();
+          notifyAuthChanged('logout');
+          return null;
+        }
+        // Preserve the session marker through temporary gateway or rate-limit
+        // failures so connectivity recovery does not force another login.
+        if (!res.ok) return null;
+        const data = (await res.json()) as {
+          accessToken: string;
+          refreshToken: string;
+        };
+        storeTokens(data.accessToken);
+        return data.accessToken;
+      } catch {
         return null;
       }
-      const data = (await res.json()) as {
-        accessToken: string;
-        refreshToken: string;
-      };
-      storeTokens(data.accessToken);
-      return data.accessToken;
+    };
+
+    try {
+      // Refresh tokens rotate on every successful call. Serialize across tabs
+      // so two windows cannot submit the same cookie and revoke one another.
+      if (typeof navigator !== 'undefined' && navigator.locks) {
+        return await navigator.locks.request(
+          'outscout-auth-refresh',
+          { mode: 'exclusive' },
+          refresh,
+        );
+      }
+      return await refresh();
     } catch {
-      clearTokens();
-      notifyAuthChanged('logout');
       return null;
     }
   })();
